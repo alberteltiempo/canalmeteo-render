@@ -20,8 +20,8 @@ export const BASEMAP = {
   land: "#c6c9cb", // gris de tierra (fallback fuera del raster de relieve)
   coastBorder: "rgba(55,65,75,0.9)", // costa marcada como frontera
   coastBorderWidth: 1.2,
-  border: "rgba(70,80,90,0.85)", // fronteras de países/estados
-  borderOpacity: 0.85,
+  border: "rgba(38,46,54,1)", // fronteras de países/estados (16/12: más marcadas)
+  borderOpacity: 0.95,
 };
 
 // Rampa de profundidad OSCURA: azul medio en plataformas someras → azul marino
@@ -270,8 +270,8 @@ export function buildSystemStyle(): any {
         source: "admin1",
         paint: {
           "line-color": BASEMAP.border,
-          "line-width": 1.6,
-          "line-opacity": BASEMAP.borderOpacity * 0.95,
+          "line-width": 2.4,
+          "line-opacity": BASEMAP.borderOpacity,
         },
       },
       {
@@ -280,7 +280,7 @@ export function buildSystemStyle(): any {
         source: "admin0",
         paint: {
           "line-color": BASEMAP.border,
-          "line-width": 2.2,
+          "line-width": 3.0,
           "line-opacity": BASEMAP.borderOpacity,
         },
       },

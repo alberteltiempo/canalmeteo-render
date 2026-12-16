@@ -91,15 +91,17 @@ function applyCamera(
   }
 }
 
-// Rótulo grande de ciudad: nombre con halo a la IZQUIERDA + punto localizador a la
-// derecha (el punto cae sobre la coordenada). Estilo broadcast.
-function cityMarkerHTML(name: string): string {
+// Rótulo grande de ciudad estilo broadcast: nombre con halo + punto localizador sobre
+// la coordenada. side "left" = nombre a la IZQUIERDA del punto; "right" = a la derecha.
+function cityMarkerHTML(name: string, side: "left" | "right" = "left"): string {
+  const dx = side === "left" ? "6px" : "-6px";
+  const dir = side === "left" ? "row" : "row-reverse";
   return (
-    `<div style="display:flex;align-items:center;gap:8px;transform:translate(6px,-50%);` +
+    `<div style="display:flex;flex-direction:${dir};align-items:center;gap:8px;transform:translate(${dx},-50%);` +
     `font-family:Outfit,sans-serif;white-space:nowrap;pointer-events:none;">` +
-    `<div style="font-size:35px;font-weight:800;color:#fff;` +
+    `<div style="font-size:41px;font-weight:800;color:#fff;` +
     `text-shadow:0 2px 6px rgba(0,0,0,0.95),0 0 14px rgba(0,0,0,0.85);">${name}</div>` +
-    `<div style="width:14px;height:14px;border-radius:50%;background:#fff;` +
+    `<div style="width:16px;height:16px;border-radius:50%;background:#fff;` +
     `border:2px solid rgba(0,0,0,0.7);box-shadow:0 0 6px rgba(0,0,0,0.7);flex:0 0 auto;"></div>` +
     `</div>`
   );
@@ -309,28 +311,40 @@ export const SatMap: React.FC<Props> = ({
       // de prioridad (el array ya viene ordenado por importancia) y solo añadimos
       // un rótulo si su caja en pantalla no se solapa con otra ya colocada.
       if (cityMarkers && cityMarkers.length) {
-        const FS = 30; // font-size del rótulo
-        const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+        const FS = 41; // font-size real del rótulo (Outfit 800)
+        const W = map.getContainer().clientWidth;
+        const H = map.getContainer().clientHeight;
+        type Box = { x0: number; y0: number; x1: number; y1: number };
+        const placed: Box[] = [];
+        const pad = 10;
+        const choca = (box: Box) =>
+          placed.some(
+            (b) => box.x0 < b.x1 + pad && box.x1 > b.x0 - pad && box.y0 < b.y1 + pad && box.y1 > b.y0 - pad
+          );
+        const dentro = (box: Box) => box.x0 >= 0 && box.x1 <= W && box.y0 >= 0 && box.y1 <= H;
+        let alterna = 0;
         cityMarkers.forEach((c) => {
           const p = map.project([c.lon, c.lat]);
-          // Caja aproximada: texto a la IZQUIERDA + punto (≈20px) sobre la coord;
-          // alto ≈ FS*1.2.
-          const w = 26 + c.name.length * FS * 0.56;
-          const h = FS * 1.2;
-          const box = { x0: p.x - w, y0: p.y - h / 2, x1: p.x + 8, y1: p.y + h / 2 };
-          const pad = 4;
-          const hit = placed.some(
-            (b) =>
-              box.x0 < b.x1 + pad &&
-              box.x1 > b.x0 - pad &&
-              box.y0 < b.y1 + pad &&
-              box.y1 > b.y0 - pad
-          );
-          if (hit) return; // se solapa con una ciudad más importante → descartar
-          placed.push(box);
+          // Caja aproximada: texto + punto (≈20 px) sobre la coordenada; alto ≈ FS*1.15.
+          const w = 28 + c.name.length * FS * 0.55;
+          const h = FS * 1.15;
+          const cajas: Record<"left" | "right", Box> = {
+            left: { x0: p.x - w, y0: p.y - h / 2, x1: p.x + 10, y1: p.y + h / 2 },
+            right: { x0: p.x - 10, y0: p.y - h / 2, x1: p.x + w, y1: p.y + h / 2 },
+          };
+          // Lado preferido alternando (reparte los rótulos a ambos lados de los puntos);
+          // si choca o se sale del encuadre, se prueba el otro; si ninguno cabe, se descarta.
+          const pref: "left" | "right" = alterna % 2 === 0 ? "left" : "right";
+          const otro: "left" | "right" = pref === "left" ? "right" : "left";
+          let side: "left" | "right" | null = null;
+          for (const s of [pref, otro]) if (dentro(cajas[s]) && !choca(cajas[s])) { side = s; break; }
+          if (!side) for (const s of [pref, otro]) if (!choca(cajas[s])) { side = s; break; }
+          if (!side) return; // se solapa con una ciudad más importante → descartar
+          alterna++;
+          placed.push(cajas[side]);
           const el = document.createElement("div");
-          el.innerHTML = cityMarkerHTML(c.name);
-          new maplibregl.Marker({ element: el, anchor: "right" })
+          el.innerHTML = cityMarkerHTML(c.name, side);
+          new maplibregl.Marker({ element: el, anchor: side === "left" ? "right" : "left" })
             .setLngLat([c.lon, c.lat])
             .addTo(map);
         });

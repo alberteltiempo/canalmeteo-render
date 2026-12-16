@@ -31,3 +31,11 @@ export const MAJOR_CITIES: City[] = [
   { name: "Elko", lon: -115.76, lat: 40.83 },
   { name: "Carson City", lon: -119.77, lat: 39.16 },
 ];
+
+// «Próximos 3 días» (16/12/2026): 3 ciudades significativas de la región, en este
+// orden, al final del segmento. name+state tal cual en data/points/nbm.json.
+export const TRES_DIAS_CIUDADES: { name: string; state: string; label?: string }[] = [
+  { name: "Los Angeles", state: "CA", label: "Los Ángeles" },
+  { name: "Phoenix", state: "AZ" },
+  { name: "Las Vegas", state: "NV" },
+];

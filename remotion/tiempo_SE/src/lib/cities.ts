@@ -34,3 +34,11 @@ export const MAJOR_CITIES: City[] = [
   { name: "Tupelo", lon: -88.7, lat: 34.26 },
   { name: "Paducah", lon: -88.6, lat: 37.08 },
 ];
+
+// «Próximos 3 días» (16/12/2026): 3 ciudades significativas de la región, en este
+// orden, al final del segmento. name+state tal cual en data/points/nbm.json.
+export const TRES_DIAS_CIUDADES: { name: string; state: string; label?: string }[] = [
+  { name: "Atlanta", state: "GA" },
+  { name: "Charlotte", state: "NC" },
+  { name: "Nashville", state: "TN" },
+];

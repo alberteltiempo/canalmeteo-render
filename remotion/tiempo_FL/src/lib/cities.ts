@@ -28,3 +28,11 @@ export const MAJOR_CITIES: City[] = [
   { name: "St. Augustine", lon: -81.31, lat: 29.9 },
   { name: "Kissimmee", lon: -81.41, lat: 28.29 },
 ];
+
+// «Próximos 3 días» (16/12/2026): 3 ciudades significativas de la región, en este
+// orden, al final del segmento. name+state tal cual en data/points/nbm.json.
+export const TRES_DIAS_CIUDADES: { name: string; state: string; label?: string }[] = [
+  { name: "Miami", state: "FL" },
+  { name: "Orlando", state: "FL" },
+  { name: "Tampa", state: "FL" },
+];

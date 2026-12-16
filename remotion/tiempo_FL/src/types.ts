@@ -189,12 +189,15 @@ export type SceneType =
   | "tmax_today"
   | "tvar"
   | "tmax_tomorrow"
+  | "tres_dias"
   | "outro";
 
 export type ScenePlanItem = {
   id: string;
   type: SceneType;
   seconds: number;
+  // Índice de ciudad en las escenas «tres_dias».
+  idx?: number;
 };
 
 export type ConusProps = {
@@ -237,4 +240,6 @@ export type ConusProps = {
   quake?: Quake | null;
   // Escaleta (cámara/escala se aplican al montar el segmento).
   escaleta?: import("./lib/cdn").EscaletaConfig | null;
+  // «Próximos 3 días»: una entrada por ciudad (lib/tresDias.ts).
+  tresDias?: import("./lib/tresDias").TresDiasData[];
 };

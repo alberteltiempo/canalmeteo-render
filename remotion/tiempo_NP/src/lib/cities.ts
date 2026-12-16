@@ -34,3 +34,11 @@ export const MAJOR_CITIES: City[] = [
   { name: "Aberdeen", lon: -98.49, lat: 45.46 },
   { name: "Scottsbluff", lon: -103.66, lat: 41.87 },
 ];
+
+// «Próximos 3 días» (16/12/2026): 3 ciudades significativas de la región, en este
+// orden, al final del segmento. name+state tal cual en data/points/nbm.json.
+export const TRES_DIAS_CIUDADES: { name: string; state: string; label?: string }[] = [
+  { name: "Denver", state: "CO" },
+  { name: "Omaha", state: "NE" },
+  { name: "Wichita", state: "KS" },
+];

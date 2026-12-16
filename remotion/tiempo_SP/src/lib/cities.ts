@@ -35,3 +35,11 @@ export const MAJOR_CITIES: City[] = [
   { name: "Roswell", lon: -104.52, lat: 33.39 },
   { name: "Wichita Falls", lon: -98.49, lat: 33.91 },
 ];
+
+// «Próximos 3 días» (16/12/2026): 3 ciudades significativas de la región, en este
+// orden, al final del segmento. name+state tal cual en data/points/nbm.json.
+export const TRES_DIAS_CIUDADES: { name: string; state: string; label?: string }[] = [
+  { name: "Houston", state: "TX" },
+  { name: "Dallas", state: "TX" },
+  { name: "San Antonio", state: "TX" },
+];

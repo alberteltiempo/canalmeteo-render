@@ -14,6 +14,7 @@ import { AirportsScene, UvScene, AqiScene } from "./scenes/ServicesMockups";
 import { SpcScene, TmaxScene, TvarScene } from "./scenes/ForecastMockups";
 import { FrontsScene, ReportsScene, DroughtScene } from "./scenes/SurfaceScenes";
 import { QuakeIntro, QuakeScene } from "./scenes/QuakeScene";
+import { TresDias } from "./scenes/TresDias";
 
 const { fontFamily } = loadFont();
 const FPS = 30;
@@ -26,6 +27,7 @@ export const TRANSITION_FRAMES = 0;
 
 export const ConusSegment: React.FC<ConusProps> = ({
   plan,
+  tresDias,
   mode,
   escaleta,
   music,
@@ -94,6 +96,7 @@ export const ConusSegment: React.FC<ConusProps> = ({
         {plan.map((s) => (
           <Series.Sequence key={s.id} durationInFrames={Math.round(s.seconds * FPS)}>
             {renderScene(s, {
+              tresDias,
               mode,
               ir,
               radar,
@@ -188,6 +191,8 @@ function renderScene(
       return (
         <TvarScene today={ctx.tmaxToday} tomorrow={ctx.tmaxTomorrow} raster={ctx.tdeltaRaster} mode={ctx.mode} />
       );
+    case "tres_dias":
+      return <TresDias data={ctx.tresDias?.[s.idx ?? 0]} mode={ctx.mode} />;
     case "outro":
       return <Outro />;
     default:

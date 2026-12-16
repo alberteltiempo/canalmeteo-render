@@ -1,5 +1,8 @@
 import React from "react";
 import { Composition, Sequence, Still } from "remotion";
+import { fetchTresDias, insertTresDias } from "./lib/tresDias";
+import { TRES_DIAS_CIUDADES } from "./lib/cities";
+import { TresDias } from "./scenes/TresDias";
 import { ConusSegment, TRANSITION_FRAMES } from "./ConusSegment";
 import { MapMockup } from "./scenes/MapMockup";
 import { CondicionesMockup } from "./scenes/CondicionesMockup";
@@ -98,6 +101,8 @@ async function computeMeta(
 ) {
   // Escaleta editable (intranet): null → defaults de código. Va ANTES del
   // Promise.all: sus listas de ciudades condicionan los feeds por ciudad.
+  // «Próximos 3 días»: en paralelo con el resto de feeds (nbm.json pesa ~6,5 MB).
+  const tresDiasP = fetchTresDias(TRES_DIAS_CIUDADES, abortSignal);
   const escaleta = await fetchEscaleta(abortSignal);
   const [
     ir,
@@ -154,7 +159,9 @@ async function computeMeta(
   const tmaxPopTomorrow = tmaxCities.popTomorrow;
   // Escenas del cierre que solo se incluyen si hay datos (p. ej. la máxima de HOY
   // falta en runs de tarde → se omite esa escena y la de variación).
-  const plan = buildScenePlan({
+  const tresDias = await tresDiasP;
+  const plan = insertTresDias(
+    buildScenePlan({
     quake: quake != null,
     fronts: fronts != null && (fronts.points.length > 0 || fronts.lines.length > 0),
     reports: reports != null && reports.reports.length > 0,
@@ -163,7 +170,10 @@ async function computeMeta(
     tmaxToday: tmaxToday.length > 0,
     tvar: tmaxToday.length > 0 && tmaxTomorrow.length > 0,
     tmaxTomorrow: tmaxTomorrow.length > 0,
-  }, escaleta);
+  }, escaleta),
+    tresDias.length,
+    escaleta
+  );
   // Cortes secos (Series, sin solape): la duración total = suma de escenas.
   // TRANSITION_FRAMES = 0, así que el término de solape se anula.
   const durationInFrames =
@@ -190,6 +200,7 @@ async function computeMeta(
     props: {
       ...props,
       plan,
+      tresDias,
       mode,
       escaleta,
       ir,
@@ -266,6 +277,13 @@ const PrevScene: React.FC<any> = ({ offsetFrames = 0, ...rest }) => (
 export const Root: React.FC = () => {
   return (
     <>
+      {/* «Próximos 3 días» con datos reales: --props='{"ciudad":0|1|2}'. */}
+      <Still id="Mockup-tres-dias" component={((p: any) => <Sequence from={-60}><TresDias data={p.data} /></Sequence>) as any}
+        width={1920} height={1080} defaultProps={{ ciudad: 0 }}
+        calculateMetadata={async ({ props, abortSignal }: any) => {
+          const all = await fetchTresDias(TRES_DIAS_CIUDADES, abortSignal);
+          return { props: { ...props, data: all[props.ciudad ?? 0] } };
+        }} />
       <Composition
         id="SeSegment"
         component={ConusSegment as any}
