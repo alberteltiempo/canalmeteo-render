@@ -84,6 +84,12 @@ export const REGION: RegionConfig = {
   sampleTmax: {
   DEN: 95, COS: 90, BIL: 92, MSO: 93, GTF: 88, CYS: 87, CPR: 91, BIS: 89, FAR: 86, RAP: 92, FSD: 88, OMA: 92, LNK: 94, ICT: 98, TOP: 96,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "Denver", state: "CO" },
+    { name: "Omaha", state: "NE" },
+    { name: "Wichita", state: "KS" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Denver", lon: -104.99, lat: 39.74 },

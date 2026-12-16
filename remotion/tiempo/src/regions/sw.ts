@@ -82,6 +82,12 @@ export const REGION: RegionConfig = {
   sampleTmax: {
   LAX: 84, SAN: 78, SFO: 68, SAC: 96, FAT: 102, BFL: 101, PSP: 110, LAS: 106, RNO: 97, PHX: 109, TUS: 103, FLG: 84, SLC: 98, SGU: 104,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "Los Angeles", state: "CA", label: "Los Ángeles" },
+    { name: "Phoenix", state: "AZ" },
+    { name: "Las Vegas", state: "NV" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Los Ángeles", lon: -118.24, lat: 34.05 },

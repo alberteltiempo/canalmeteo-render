@@ -77,6 +77,12 @@ export const REGION: RegionConfig = {
   sampleTmax: {
   SEA: 78, PDX: 84, BOI: 96, GEG: 89, YKM: 92, EUG: 85, MFR: 95, RDM: 88, SLE: 86, IDA: 90, PIH: 91, LWS: 97, PSC: 95, BLI: 74,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "Seattle", state: "WA" },
+    { name: "Portland", state: "OR" },
+    { name: "Boise", state: "ID" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Seattle", lon: -122.33, lat: 47.61 },

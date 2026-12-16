@@ -1,5 +1,8 @@
 import React from "react";
 import { Composition, Sequence, Still } from "remotion";
+import { fetchTresDias, insertTresDias } from "./lib/tresDias";
+import { REGIONS as TD_REGIONS } from "./regions";
+import { TresDias } from "./scenes/TresDias";
 import { ConusSegment, TRANSITION_FRAMES } from "./ConusSegment";
 import { MapMockup } from "./scenes/MapMockup";
 import { CondicionesMockup } from "./scenes/CondicionesMockup";
@@ -115,6 +118,8 @@ async function computeMeta(
   regionId: string
 ) {
   applyRegionRuntime(regionId);
+  // «Próximos 3 días»: en paralelo con el resto de feeds (nbm.json pesa ~6,5 MB).
+  const tresDiasP = fetchTresDias(TD_REGIONS[regionId]?.tresDiasCities ?? [], abortSignal);
   // Escaleta editable (intranet): null → defaults de código. Va ANTES del
   // Promise.all porque sus umbrales parametrizan el granizo y los rayos.
   const escaleta = await fetchEscaleta(abortSignal);
@@ -184,7 +189,9 @@ async function computeMeta(
   const tmaxPopTomorrow = tmaxCities.popTomorrow;
   // Escenas del cierre que solo se incluyen si hay datos (p. ej. la máxima de HOY
   // falta en runs de tarde → se omite esa escena y la de variación).
-  const plan = buildScenePlan({
+  const tresDias = await tresDiasP;
+  const plan = insertTresDias(
+    buildScenePlan({
     quake: quake != null,
     // Rayos: con muy pocos destellos la escena queda vacía → umbral mínimo.
     lightning: glm != null && glm.flashes >= (escaleta?.thresholds?.glmMinFlashes ?? 25),
@@ -197,7 +204,10 @@ async function computeMeta(
     tmaxToday: tmaxToday.length > 0,
     tvar: tmaxToday.length > 0 && tmaxTomorrow.length > 0,
     tmaxTomorrow: tmaxTomorrow.length > 0,
-  }, escaleta);
+  }, escaleta),
+    tresDias.length,
+    escaleta
+  );
   // Cortes secos (Series, sin solape): la duración total = suma de escenas.
   // TRANSITION_FRAMES = 0, así que el término de solape se anula.
   const durationInFrames =
@@ -224,6 +234,7 @@ async function computeMeta(
     props: {
       ...props,
       plan,
+      tresDias,
       mode,
       escaleta,
       music,
@@ -344,6 +355,14 @@ const RegionRoot: React.FC<{ cfg: RegionConfig }> = ({ cfg }) => {
           abortSignal: AbortSignal;
         }) => computeMeta(props, abortSignal, { width: 1920, height: 1080 }, cfg.id)}
       />
+
+      {/* «Próximos 3 días» con datos reales: <región>-Mockup-tres-dias --props='{"ciudad":0|1|2}'. */}
+      <Still id={cid("Mockup-tres-dias")} component={((p: any) => <Sequence from={-60}><TresDias data={p.data} /></Sequence>) as any}
+        width={1920} height={1080} defaultProps={{ ciudad: 0 }}
+        calculateMetadata={async ({ props, abortSignal }: any) => {
+          const all = await fetchTresDias(cfg.tresDiasCities ?? [], abortSignal);
+          return { props: { ...props, data: all[props.ciudad ?? 0] } };
+        }} />
 
       {/* Mockup "Condiciones ahora" (capa de temperatura faux + cajas de ciudad).
           Still para pulir el look antes de cablear la capa NBM real. */}

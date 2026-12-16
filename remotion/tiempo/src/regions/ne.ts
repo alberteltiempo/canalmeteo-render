@@ -93,6 +93,12 @@ export const REGION: RegionConfig = {
   NYC: 88, BOS: 84, PHL: 90, DC: 92, BAL: 91, PIT: 85, BUF: 82,
   ALB: 86, HFD: 87, PVD: 83, PWM: 78, BTV: 81, SYR: 84, ROC: 83,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "New York City", state: "NY", label: "Nueva York" },
+    { name: "Philadelphia", state: "PA", label: "Filadelfia" },
+    { name: "Boston", state: "MA" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Nueva York", lon: -74.01, lat: 40.71 },

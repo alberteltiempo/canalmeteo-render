@@ -89,6 +89,12 @@ export const REGION: RegionConfig = {
   ATL: 92, CLT: 93, RDU: 94, BNA: 93, MEM: 96, BHM: 94, RIC: 92, ORF: 89,
   CAE: 96, SAV: 94, TYS: 91, CHS: 92, JAN: 95, MOB: 91, SDF: 92,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "Atlanta", state: "GA" },
+    { name: "Charlotte", state: "NC" },
+    { name: "Nashville", state: "TN" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Atlanta", lon: -84.39, lat: 33.75 },

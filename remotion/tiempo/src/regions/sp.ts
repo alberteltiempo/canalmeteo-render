@@ -86,6 +86,12 @@ export const REGION: RegionConfig = {
   DAL: 99, HOU: 95, SAT: 100, AUS: 99, ELP: 98, CRP: 94, LBB: 96, AMA: 94,
   OKC: 96, TUL: 95, LIT: 95, MSY: 93, SHV: 96, ABQ: 92,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "Houston", state: "TX" },
+    { name: "Dallas", state: "TX" },
+    { name: "San Antonio", state: "TX" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Houston", lon: -95.37, lat: 29.76 },

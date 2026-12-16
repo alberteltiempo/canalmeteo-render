@@ -29,6 +29,9 @@ export type RegionConfig = {
   serviceCities: CityId[];
   tmaxCities: CityId[];
   sampleTmax: Record<string, number>;
+  // «Próximos 3 días» (16/12/2026): 3 ciudades al final del segmento; name+state tal
+  // cual en data/points/nbm.json, label = rótulo en antena (opcional).
+  tresDiasCities?: { name: string; state: string; label?: string }[];
   majorCities: { name: string; lon: number; lat: number }[]; // rótulos de los mapas
   layout: {
     airportNudge: NudgeMap;

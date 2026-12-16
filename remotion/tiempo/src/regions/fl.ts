@@ -80,6 +80,12 @@ export const REGION: RegionConfig = {
   MIA: 91, FLL: 90, PBI: 91, EYW: 88, RSW: 93, TPA: 92, SRQ: 92, MCO: 94,
   DAB: 90, JAX: 95, TLH: 96, PNS: 92, ECP: 91,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "Miami", state: "FL" },
+    { name: "Orlando", state: "FL" },
+    { name: "Tampa", state: "FL" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Miami", lon: -80.19, lat: 25.76 },

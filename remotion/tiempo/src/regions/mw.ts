@@ -92,6 +92,12 @@ export const REGION: RegionConfig = {
   sampleTmax: {
   CHI: 88, MSP: 85, DET: 87, STL: 95, KC: 94, IND: 90, CMH: 89, CLE: 85, CVG: 91, MKE: 84, DSM: 91, GRR: 85, DLH: 78, SGF: 94, MSN: 86, ICT: 98, TOP: 96,
 },
+  // «Próximos 3 días»: ciudades al final del segmento (name+state de nbm.json).
+  tresDiasCities: [
+    { name: "Chicago", state: "IL" },
+    { name: "Detroit", state: "MI" },
+    { name: "Minneapolis", state: "MN", label: "Mineápolis" },
+  ],
   // Rótulos de ciudades de los mapas (lib/cities.ts del fork).
   majorCities: [
   { name: "Chicago", lon: -87.63, lat: 41.88 },
