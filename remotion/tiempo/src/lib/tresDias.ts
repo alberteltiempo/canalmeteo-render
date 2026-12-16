@@ -79,22 +79,40 @@ export async function fetchTresDias(
   ciudades: TresDiasCiudad[],
   signal?: AbortSignal
 ): Promise<TresDiasData[]> {
-  try {
-    const r = await fetch(`${CDN}/data/points/nbm.json?ts=${Date.now()}`, { signal });
-    if (!r.ok) return [];
-    const d = await r.json();
-    const now = Math.floor(Date.now() / 1000);
-    const out: TresDiasData[] = [];
-    for (const want of ciudades) {
-      const c = (d.cities || []).find((x: any) => x.name === want.name && x.state === want.state);
-      if (!c) continue;
-      const days = resumirCiudad(c, now);
-      if (days.length === 3) out.push({ city: (want.label || want.name).toUpperCase(), days });
+  if (!ciudades.length) return [];
+  // Hasta 3 intentos: un fallo puntual del CDN (p. ej. mientras se sube el NBM)
+  // no debe dejar el segmento sin la escena. El último intento usa la copia en caché.
+  let d: any = null;
+  let motivo = "";
+  for (let i = 0; i < 3 && !d; i++) {
+    try {
+      if (i) await new Promise((r) => setTimeout(r, 3000));
+      const url = `${CDN}/data/points/nbm.json` + (i < 2 ? `?ts=${Date.now()}` : "");
+      const r = await fetch(url, { signal });
+      if (!r.ok) { motivo = `HTTP ${r.status}`; continue; }
+      const j = await r.json();
+      if (Array.isArray(j?.cities) && j.cities.length) d = j;
+      else motivo = "sin ciudades";
+    } catch (e) {
+      motivo = String((e as Error)?.message || e);
+      if (signal?.aborted) break;
     }
-    return out;
-  } catch {
+  }
+  if (!d) {
+    console.log(`[tres_dias] SIN DATOS (${motivo}): el segmento sale sin «Próximos 3 días»`);
     return [];
   }
+  const now = Math.floor(Date.now() / 1000);
+  const out: TresDiasData[] = [];
+  const faltan: string[] = [];
+  for (const want of ciudades) {
+    const c = (d.cities || []).find((x: any) => x.name === want.name && x.state === want.state);
+    const days = c ? resumirCiudad(c, now) : [];
+    if (days.length === 3) out.push({ city: (want.label || want.name).toUpperCase(), days });
+    else faltan.push(want.name);
+  }
+  console.log(`[tres_dias] ${out.length}/${ciudades.length} ciudades` + (faltan.length ? ` (faltan: ${faltan.join(", ")})` : ""));
+  return out;
 }
 
 // ─── Plan: las escenas van al FINAL del segmento, justo antes del cierre ───
