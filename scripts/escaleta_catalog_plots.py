@@ -194,7 +194,12 @@ def catalogs_for(proj: str, region_src: str | None = None) -> tuple[dict, dict, 
     # boxSize por orden de aparición: services = aeropuertos, uv, aqi; forecast = tmax, tvar.
     svc_boxes = BOX_RE.findall(svc)
     fc_boxes = BOX_RE.findall(fc)
-    assert len(svc_boxes) == 3 and len(fc_boxes) == 2, (proj, len(svc_boxes), len(fc_boxes))
+    if region_src is not None:
+        # Motor único: aeropuertos/UV/AQI cambian de fórmula por región (no se usan
+        # en Latinoamérica); bastan condiciones y temperatura.
+        assert fc_boxes, (proj, "boxSize temperatura")
+        svc_boxes = (svc_boxes + [fc_boxes[0]] * 3)[:3]
+    assert len(svc_boxes) == 3 and len(fc_boxes) >= 2, (proj, len(svc_boxes), len(fc_boxes))
     air_p, uv_p, aqi_p = (box_params(*b) for b in svc_boxes)
     tmax_p = box_params(*fc_boxes[0])
 
