@@ -37,6 +37,7 @@ import type { RegionConfig } from "../regions";
 // composición) y desde withRegion() en cada componente.
 export let REGION: RegionConfig = REGIONS.conus;
 import { skyFromConditionEs, windArrowDeg } from "./conditions";
+import { setBasemapAssets } from "./basemap";
 
 export const CDN = "https://canalmeteo-public.sfo3.digitaloceanspaces.com";
 
@@ -248,7 +249,8 @@ export const MAX_RADAR_FRAMES = 10; // límite GPU (capas raster)
 
 export async function fetchRadarOverlay(signal?: AbortSignal): Promise<SatView> {
   try {
-    const r = await fetch(`${MRMS_MANIFEST}?ts=${Date.now()}`, { signal });
+    const url = REGION.latam ? `${CDN}/${REGION.latam.rainManifest}` : MRMS_MANIFEST;
+    const r = await fetch(`${url}?ts=${Date.now()}`, { signal });
     const m = await r.json();
     const all: SatFrame[] = (Array.isArray(m?.frames) ? m.frames : []).map((f: any) => ({
       url: f.url,
@@ -344,7 +346,8 @@ const CONDITION_CITIES: { key: string; name: string; lon: number; lat: number }[
 
 export async function fetchCityConditions(signal?: AbortSignal, esc?: EscaletaConfig | null): Promise<CityCond[]> {
   try {
-    const r = await fetch(`${CITIES_WEATHER_URL}?ts=${Date.now()}`, { signal });
+    const url = REGION.latam ? `${CDN}/${REGION.latam.citiesUrl}` : CITIES_WEATHER_URL;
+    const r = await fetch(`${url}?ts=${Date.now()}`, { signal });
     const d = await r.json();
     const rows: any[] = Array.isArray(d?.data) ? d.data : [];
     const byKey = new Map<string, any>();
@@ -1295,12 +1298,24 @@ export type SceneAvail = {
   tmaxToday?: boolean;
   tvar?: boolean;
   tmaxTomorrow?: boolean;
+  precipFcst?: boolean; // solo Latinoamérica (en EE. UU. va siempre)
 };
 
 export function buildScenePlan(avail?: SceneAvail, esc?: EscaletaConfig | null): ScenePlanItem[] {
   const a: SceneAvail =
     avail ?? { fronts: true, reports: true, drought: true, spc: true, tmaxToday: true, tvar: true, tmaxTomorrow: true };
   const order: (keyof typeof SCENE_SECONDS)[] = [];
+  if (REGION.latam) {
+    // Latinoamérica: sin feeds de EE. UU. (alertas NWS, SPC, FAA, EPA, sequía…).
+    if (a.quake) order.push("quake_intro", "quake");
+    order.push("open", "geocolor", "radar", "condiciones");
+    if (a.precipFcst) order.push("precip_fcst");
+    if (a.tmaxTomorrow) order.push("tmax_tomorrow");
+    order.push("outro");
+    const on = (t: (typeof order)[number]) => esc?.scenes?.[t]?.enabled !== false;
+    const plan = order.filter(on).map((type) => ({ id: type, type, seconds: escSeconds(type, esc) }));
+    return plan.length < 3 ? order.map((type) => ({ id: type, type, seconds: SCENE_SECONDS[type] })) : plan;
+  }
   // Última hora: si hay un terremoto fuerte (M≥5.5) sobre EEUU, ABRE el vídeo con
   // el cartel de última hora + el mapa del epicentro, ANTES de la portada.
   if (a.quake) order.push("quake_intro", "quake");
@@ -1374,6 +1389,7 @@ export function applyRegionRuntime(id: string): void {
   CONUS_VIEW[1][0] = cfg.view[1][0]; CONUS_VIEW[1][1] = cfg.view[1][1];
   REGION_STATES.clear(); for (const st of cfg.states) REGION_STATES.add(st);
   Object.assign(CONUS_QUAKE_BBOX, cfg.quakeBbox);
+  setBasemapAssets(cfg.latam?.basemapDir ?? null, cfg.latam?.reliefBounds);
   fill(CONDITION_CITIES, cfg.conditionCities);
   fill(AIRPORT_CATALOG, cfg.airports);
   fill(SERVICE_CITIES, cfg.serviceCities);
@@ -1383,4 +1399,66 @@ export function applyRegionRuntime(id: string): void {
   for (const k of Object.keys(LAYOUT) as (keyof RegionConfig["layout"])[]) fillObj(LAYOUT[k], cfg.layout[k]);
   ESCALETA_SLUG = cfg.escaletaSlug;
   MUSIC_DEFAULT_FILE = cfg.musicFile;
+}
+
+// ─── Latinoamérica (17/12/2026) ───────────────────────────────────────
+// Mapas ECMWF de la vista latam (ecmwf_global, nimbus-03; EPSG:3857 con bounds):
+// temperatura «ahora» bajo las cajas de Condiciones, lluvia prevista 24 h (tasa
+// de precipitación) y la temperatura de mañana por la tarde bajo la máxima.
+export async function fetchLatamModel(signal?: AbortSignal): Promise<{
+  temp: SatView; precipFcst: SatView; tmaxTomorrowRaster: SatView;
+}> {
+  const vacio = (band: string): SatView => ({ view: "ecmwf_latam", band, bounds: null, frames: [] });
+  const out = { temp: vacio("tempF"), precipFcst: vacio("precipRate"), tmaxTomorrowRaster: vacio("tempF") };
+  if (!REGION.latam) return out;
+  try {
+    const r = await fetch(`${CDN}/${REGION.latam.modelManifest}?ts=${Date.now()}`, { signal });
+    const m = await r.json();
+    const b = m?.bounds;
+    const hours: any[] = (Array.isArray(m?.hours) ? m.hours : []).filter((h: any) => typeof h?.validTimeUnix === "number");
+    if (!b || !hours.length) return out;
+    const now = Date.now() / 1000;
+    const cerca = (t: number, v: string) => {
+      const con = hours.filter((h) => h.images?.[v]);
+      if (!con.length) return null;
+      return con.reduce((x, y) => (Math.abs(y.validTimeUnix - t) < Math.abs(x.validTimeUnix - t) ? y : x));
+    };
+    const h0 = cerca(now, "tempF");
+    if (h0) out.temp = { ...out.temp, bounds: b, frames: [{ url: h0.images.tempF, time: h0.validTimeUnix }] };
+    // Mañana a las 20 UTC ≈ primera hora de la tarde en todo el continente.
+    const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(20, 0, 0, 0);
+    const hm = cerca(d.getTime() / 1000, "tempF");
+    if (hm) out.tmaxTomorrowRaster = { ...out.tmaxTomorrowRaster, bounds: b, frames: [{ url: hm.images.tempF, time: hm.validTimeUnix }] };
+    const pf = hours
+      .filter((h) => h.images?.precipRate && h.validTimeUnix >= now - 1800 && h.validTimeUnix <= now + 24 * 3600)
+      .map((h) => ({ url: h.images.precipRate, time: h.validTimeUnix }));
+    if (pf.length >= 2) out.precipFcst = { ...out.precipFcst, bounds: b, frames: decimateFrames(pf, MAX_SAT_FRAMES) };
+  } catch (e) {
+    console.warn("[latam] ecmwf:", e);
+  }
+  return out;
+}
+
+// Máxima de mañana por ciudad (fecha LOCAL de cada ciudad) desde latam_ciudades.json.
+// Ids de tmaxCities = "Ciudad|País".
+export async function fetchLatamTmax(signal?: AbortSignal): Promise<TmaxCity[]> {
+  if (!REGION.latam) return [];
+  try {
+    const r = await fetch(`${CDN}/${REGION.latam.citiesUrl}?ts=${Date.now()}`, { signal });
+    const d = await r.json();
+    const by = new Map<string, any>();
+    for (const c of d?.cities ?? []) by.set(`${c.name}|${c.state}`, c);
+    const out: TmaxCity[] = [];
+    for (const tc of TMAX_CITY_CATALOG) {
+      const c = by.get(tc.id);
+      if (!c) continue;
+      const manana = new Intl.DateTimeFormat("en-CA", { timeZone: c.tz || "UTC" }).format(new Date(Date.now() + 86400000));
+      const dia = (c.daily ?? []).find((x: any) => x.date === manana);
+      if (typeof dia?.tmax === "number") out.push({ id: tc.id, name: tc.name, lon: tc.lon, lat: tc.lat, tmax: Math.round(dia.tmax) });
+    }
+    return out;
+  } catch (e) {
+    console.warn("[latam] tmax:", e);
+    return [];
+  }
 }

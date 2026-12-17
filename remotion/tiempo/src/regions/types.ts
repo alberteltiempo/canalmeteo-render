@@ -33,6 +33,18 @@ export type RegionConfig = {
   // cual en data/points/nbm.json, label = rótulo en antena (opcional).
   tresDiasCities?: { name: string; state: string; label?: string }[];
   majorCities: { name: string; lon: number; lat: number }[]; // rótulos de los mapas
+  // Regiones de Latinoamérica (17/12/2026): otras fuentes y otro mapa base. Con
+  // `latam`, el plan es satélite → lluvia estimada → condiciones → lluvia prevista
+  // → máxima de mañana → «Próximos 3 días» (sin feeds de EE. UU.).
+  latam?: {
+    irView: string; // data/goes_ir/<irView>/manifest.json
+    rainManifest: string; // ruta CDN del manifest de lluvia por satélite
+    citiesUrl: string; // ruta CDN de latam_ciudades.py (condiciones + pronóstico)
+    modelManifest: string; // ruta CDN del manifest ECMWF de la vista latam
+    basemapDir: string; // public/<basemapDir>/ (land, ocean, bathymetry, admin*, places, relief.png)
+    reliefBounds: { west: number; north: number; east: number; south: number };
+    satFadeEast?: number; // longitud desde la que el satélite se funde con el océano (limbo de GOES-Este)
+  };
   layout: {
     airportNudge: NudgeMap;
     airportForce: ForceMap;

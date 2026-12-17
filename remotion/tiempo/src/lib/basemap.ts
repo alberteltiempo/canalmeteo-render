@@ -14,6 +14,23 @@ import { staticFile } from "remotion";
 // en public/ (relief_conus.png, bathymetry.geojson).
 export const RELIEF_RASTER_BOUNDS = { west: -142, north: 60, east: -52, south: 2 };
 
+// Juego de ficheros del mapa base. EE. UU.: public/basemap/ + relief_conus.png y
+// bathymetry.geojson en public/. Latinoamérica: todo en public/basemap_latam/.
+// Lo cambia applyRegionRuntime (lib/cdn.ts) con setBasemapAssets.
+const ASSETS = {
+  dir: "basemap",
+  bathymetry: "bathymetry.geojson",
+  relief: "relief_conus.png",
+  bounds: { ...RELIEF_RASTER_BOUNDS },
+};
+export function setBasemapAssets(dir: string | null, bounds?: typeof RELIEF_RASTER_BOUNDS) {
+  if (!dir) {
+    Object.assign(ASSETS, { dir: "basemap", bathymetry: "bathymetry.geojson", relief: "relief_conus.png", bounds: { ...RELIEF_RASTER_BOUNDS } });
+  } else {
+    Object.assign(ASSETS, { dir, bathymetry: `${dir}/bathymetry.geojson`, relief: `${dir}/relief.png`, bounds: { ...bounds! } });
+  }
+}
+
 // Paleta del sistema.
 export const BASEMAP = {
   ocean: "#2e6088", // azul base oscuro (lagos / agua fuera de batimetría)
@@ -205,22 +222,22 @@ export function showPlaceLabels(map: any) {
 // cero peticiones externas en render. Ids de capa compatibles con los helpers
 // (cm-relief/cm-bathy, admin-*-boundary, settlement-minor-label).
 export function buildSystemStyle(): any {
-  const b = RELIEF_RASTER_BOUNDS;
-  const asset = (f: string) => staticFile(`basemap/${f}`);
+  const b = ASSETS.bounds;
+  const asset = (f: string) => staticFile(`${ASSETS.dir}/${f}`);
   return {
     version: 8,
     glyphs: staticFile("basemap") + "/glyphs/{fontstack}/{range}.pbf",
     sources: {
       land: { type: "geojson", data: asset("land.geojson") },
       ocean: { type: "geojson", data: asset("ocean.geojson") },
-      "cm-bathy": { type: "geojson", data: staticFile("bathymetry.geojson") },
+      "cm-bathy": { type: "geojson", data: staticFile(ASSETS.bathymetry) },
       admin0: { type: "geojson", data: asset("admin0.geojson") },
       admin1: { type: "geojson", data: asset("admin1.geojson") },
       lakes: { type: "geojson", data: asset("lakes.geojson") },
       places: { type: "geojson", data: asset("places.geojson") },
       "cm-relief": {
         type: "image",
-        url: staticFile("relief_conus.png"),
+        url: staticFile(ASSETS.relief),
         coordinates: [
           [b.west, b.north],
           [b.east, b.north],

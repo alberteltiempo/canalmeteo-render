@@ -10,7 +10,7 @@ import {
 import maplibregl from "maplibre-gl";
 import { buildSystemStyle } from "../lib/basemap";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { LOOP_SECONDS, loopFrameIndex } from "../lib/cdn";
+import { LOOP_SECONDS, loopFrameIndex, REGION } from "../lib/cdn";
 import { applyBaseMap, showPlaceLabels } from "../lib/basemap";
 import { SatView } from "../types";
 
@@ -200,6 +200,27 @@ export const SatMap: React.FC<Props> = ({
         });
         if (map.getLayer("sat-0"))
           map.setPaintProperty("sat-0", "raster-opacity", opacity);
+      }
+
+      // Latinoamérica (Suramérica Sur): lejos de GOES-Este el IR sale blanco por
+      // enfriamiento del limbo. Desde satFadeEast se funde con el océano profundo
+      // (franjas de opacidad creciente sobre el satélite, bajo costas y fronteras).
+      const fade = REGION.latam?.satFadeEast;
+      if (useSat && sat.bounds && typeof fade === "number") {
+        const pasos = 48, ancho = 0.3;
+        const feats = Array.from({ length: pasos + 1 }, (_, k) => {
+          const w = fade + k * ancho, e = k === pasos ? 20 : w + ancho;
+          return {
+            type: "Feature" as const,
+            properties: { op: Math.min(1, (k + 1) / (pasos + 1)) },
+            geometry: { type: "Polygon" as const, coordinates: [[[w, -80], [e, -80], [e, 80], [w, 80], [w, -80]]] },
+          };
+        });
+        map.addSource("cm-limbo", { type: "geojson", data: { type: "FeatureCollection", features: feats } });
+        map.addLayer(
+          { id: "cm-limbo", type: "fill", source: "cm-limbo", paint: { "fill-color": "#0e202e", "fill-opacity": ["get", "op"], "fill-antialias": false } },
+          map.getLayer("cm-coast-border") && belowBorders ? "cm-coast-border" : undefined
+        );
       }
 
       applyCamera(map, center, zoom, fitBounds, fitPadding);

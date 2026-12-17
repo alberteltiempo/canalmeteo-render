@@ -3,7 +3,7 @@ import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remo
 import { loadFont } from "../fonts";
 import { SatMap } from "../components/SatMap";
 import { TopicBar, TimeBar } from "../components/Overlay";
-import { CONUS_VIEW, CONUS_PAD, loopFrameIndex } from "../lib/cdn";
+import { CONUS_VIEW, CONUS_PAD, loopFrameIndex, REGION } from "../lib/cdn";
 import { MAJOR_CITIES } from "../lib/cities";
 import { SatView, ThemeMode } from "../types";
 import { palette } from "../lib/theme";
@@ -89,7 +89,7 @@ export const PrecipForecast: React.FC<{ precip?: SatView; mode?: ThemeMode }> = 
             "linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(0,0,0,0.5) 100%)",
         }}
       />
-      <TopicBar topic="RADAR A FUTURO" sub="REFLECTIVIDAD SIMULADA · HRRR" topicColor={pal.topicColor} opacity={op} />
+      <TopicBar topic={REGION.latam ? "LLUVIA PREVISTA" : "RADAR A FUTURO"} sub={REGION.latam ? "PRÓXIMAS 24 HORAS · ECMWF" : "REFLECTIVIDAD SIMULADA · HRRR"} topicColor={pal.topicColor} opacity={op} />
       {n > 1 ? (
         <TimeBar
           startUnix={view.frames[0].time}

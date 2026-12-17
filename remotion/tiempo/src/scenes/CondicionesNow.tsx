@@ -80,7 +80,11 @@ export const CondicionesNow: React.FC<{
             [b.west, b.south],
           ],
         });
-        const beforeId = map.getLayer("cm-coast-border") ? "cm-coast-border" : undefined;
+        // Latinoamérica: el ráster ECMWF acaba en 30° W; bajo la batimetría solo se ve
+        // sobre tierra y no deja un corte en el Atlántico.
+        const beforeId = REGION.latam && map.getLayer("cm-bathy")
+          ? "cm-bathy"
+          : map.getLayer("cm-coast-border") ? "cm-coast-border" : undefined;
         map.addLayer(
           {
             id: "nbm-temp",

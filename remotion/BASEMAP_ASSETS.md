@@ -52,3 +52,23 @@ El estilo vive en `src/lib/basemap.ts` de cada proyecto:
 Gotchas MapLibre v5: `preserveDrawingBuffer` va dentro de
 `canvasContextAttributes`; no se pasa `projection` en el constructor (mercator es
 el defecto); `map.resize()` SIEMPRE antes de `fitBounds` en Remotion.
+
+## basemap_latam (17/12/2026)
+
+Assets aparte para las regiones de Latinoamérica del motor único (`tiempo/public/basemap_latam/`);
+los de EE. UU. (`public/basemap/`, `bathymetry.geojson`, `relief_conus.png`) NO se tocan.
+
+- **Ventana**: `-135 −62 10 36` (W S E N), la misma para todos los ficheros (ampliada el mismo día desde
+  `-120 −60 −28 36`: el 16:9 de Suramérica Sur llega mucho más al este; por eso asoma África occidental).
+- GeoJSON: mismo origen Natural Earth y mismo procedimiento que arriba (`ogr2ogr -clipsrc -135 -62 10 36
+  -lco COORDINATE_PRECISION=4`), propiedades quitadas salvo `depth` (batimetría) y `{name, sr, cap, pop}`
+  (places, `sr`=scalerank, `cap`=adm0cap, `pop`=pop_max). `land` = ne_10m_land + ne_10m_minor_islands.
+  **`bathymetry.geojson` va simplificada** (`ogr2ogr -simplify 0.07`, ~2,6 MB; sin simplificar eran 12 MB),
+  ordenada de somera a profunda; las GeometryCollection que deja la simplificación se pasan a MultiPolygon.
+- **`relief.png`** (4096×3339, gris, 8 bits; ancho tope 4096 por el límite de textura) en **EPSG:3857**
+  (Web Mercator), a diferencia de `relief_conus.png` (equirectangular). Bounds geográficos exactos de las
+  esquinas = la ventana; image source de MapLibre: `coordinates` [[-135,36],[10,36],[10,-62],[-135,-62]].
+  Origen: ETOPO 2022 60″ (`/opt/canalmeteo/data/dem/ETOPO_2022_v1_60s_N90W180_surface.nc` de nimbus-03,
+  recortado con h5netcdf porque allí no hay GDAL), cota < 0 → 0 (mar plano), `gdalwarp -t_srs EPSG:3857
+  -te -15028131.257 -8859142.801 1113194.908 4300621.372 -ts 4096 3339 -r cubic`, `gdaldem hillshade -z 6
+  -az 315 -alt 45 -compute_edges` y gris = 206 + (hs − 180)·1,627 (plano en 206, la moda de relief_conus.png).

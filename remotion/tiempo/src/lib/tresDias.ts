@@ -77,17 +77,20 @@ export function resumirCiudad(c: any, nowUnix: number, n = 3): DiaImpacto[] {
 
 export async function fetchTresDias(
   ciudades: TresDiasCiudad[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  // Latinoamérica: data/latam/ciudades.json (mismo esquema por ciudad que nbm.json).
+  ruta = "data/points/nbm.json"
 ): Promise<TresDiasData[]> {
   if (!ciudades.length) return [];
   // Hasta 3 intentos: un fallo puntual del CDN (p. ej. mientras se sube el NBM)
   // no debe dejar el segmento sin la escena. El último intento usa la copia en caché.
+  // (`ruta` permite otra fuente con el mismo esquema: Latinoamérica.)
   let d: any = null;
   let motivo = "";
   for (let i = 0; i < 3 && !d; i++) {
     try {
       if (i) await new Promise((r) => setTimeout(r, 3000));
-      const url = `${CDN}/data/points/nbm.json` + (i < 2 ? `?ts=${Date.now()}` : "");
+      const url = `${CDN}/${ruta}` + (i < 2 ? `?ts=${Date.now()}` : "");
       const r = await fetch(url, { signal });
       if (!r.ok) { motivo = `HTTP ${r.status}`; continue; }
       const j = await r.json();

@@ -55,6 +55,8 @@ import {
   resolveMusic,
   applyRegionRuntime,
   REGION,
+  fetchLatamModel,
+  fetchLatamTmax,
 } from "./lib/cdn";
 import { REGIONS, REGION_IDS } from "./regions";
 import type { RegionConfig } from "./regions";
@@ -119,7 +121,14 @@ async function computeMeta(
 ) {
   applyRegionRuntime(regionId);
   // «Próximos 3 días»: en paralelo con el resto de feeds (nbm.json pesa ~6,5 MB).
-  const tresDiasP = fetchTresDias(TD_REGIONS[regionId]?.tresDiasCities ?? [], abortSignal);
+  const LAT = TD_REGIONS[regionId]?.latam;
+  const tresDiasP = fetchTresDias(TD_REGIONS[regionId]?.tresDiasCities ?? [], abortSignal, LAT?.citiesUrl);
+  // Latinoamérica: mapas ECMWF (temperatura, lluvia prevista, máxima de mañana).
+  const latamP = LAT ? fetchLatamModel(abortSignal) : null;
+  const latamTmaxP = LAT ? fetchLatamTmax(abortSignal) : null;
+  // Feeds solo de EE. UU.: en Latinoamérica no se piden (valor vacío de su fallback).
+  const us = <T,>(p: () => Promise<T>, vacio: T): Promise<T> => (LAT ? Promise.resolve(vacio) : p());
+  const sinRaster = (view: string, band: string): SatView => ({ view, band, bounds: null, frames: [] });
   // Escaleta editable (intranet): null → defaults de código. Va ANTES del
   // Promise.all porque sus umbrales parametrizan el granizo y los rayos.
   const escaleta = await fetchEscaleta(abortSignal);
@@ -150,29 +159,31 @@ async function computeMeta(
     mesh,
   ] = await Promise.all([
     // IR banda 13 con paleta propia + transparencia (sector CONUS).
-    fetchGoesIr("conus", abortSignal),
+    fetchGoesIr(LAT?.irView ?? "conus", abortSignal),
     fetchRadarOverlay(abortSignal),
     // Temperatura NBM "ahora" + condiciones por ciudad (escena Condiciones ahora).
-    fetchNbmTemp(abortSignal),
+    LAT ? latamP!.then((x) => x.temp) : fetchNbmTemp(abortSignal),
     fetchCityConditions(abortSignal, escaleta),
     // "Radar a futuro" = reflectividad HRRR; acumulado 24 h = NBM.
-    fetchHrrrRadarForecast(abortSignal),
-    fetchNbmPrecipAccum(abortSignal),
-    fetchAlerts(abortSignal),
+    LAT ? latamP!.then((x) => x.precipFcst) : fetchHrrrRadarForecast(abortSignal),
+    us(() => fetchNbmPrecipAccum(abortSignal), sinRaster("nbm_precip_accum", "precip")),
+    us(() => fetchAlerts(abortSignal), undefined),
     // Servicios CONUS: demoras FAA, índice UV (EPA), calidad del aire (AirNow).
-    fetchAirports(abortSignal, escaleta),
-    fetchUv(abortSignal, escaleta),
-    fetchAqi(abortSignal, escaleta),
+    us(() => fetchAirports(abortSignal, escaleta), []),
+    us(() => fetchUv(abortSignal, escaleta), []),
+    us(() => fetchAqi(abortSignal, escaleta), []),
     // Mapa de superficie (frentes/presión), reportes de tormenta 24 h y sequía.
-    fetchFronts(abortSignal),
-    fetchStormReports(abortSignal),
-    fetchDrought(abortSignal),
+    us(() => fetchFronts(abortSignal), null),
+    us(() => fetchStormReports(abortSignal), null),
+    us(() => fetchDrought(abortSignal), null),
     // Cierre nacional: riesgo severo SPC + temperatura máxima (ráster + ciudades).
-    fetchSpcOutlook(abortSignal),
-    fetchTmaxCities(abortSignal, escaleta),
-    fetchTmaxTodayRaster(abortSignal),
-    fetchTmaxTomorrowRaster(abortSignal),
-    fetchTdeltaRaster(abortSignal),
+    us(() => fetchSpcOutlook(abortSignal), null),
+    LAT
+      ? latamTmaxP!.then((tomorrow) => ({ today: [], tomorrow, tminToday: [], tminTomorrow: [] }) as Awaited<ReturnType<typeof fetchTmaxCities>>)
+      : fetchTmaxCities(abortSignal, escaleta),
+    us(() => fetchTmaxTodayRaster(abortSignal), sinRaster("nbm_tmax_today", "tmax")),
+    LAT ? latamP!.then((x) => x.tmaxTomorrowRaster) : fetchTmaxTomorrowRaster(abortSignal),
+    us(() => fetchTdeltaRaster(abortSignal), sinRaster("nbm_tdelta", "tdelta")),
     // Última hora: terremoto fuerte (M≥5.5) sobre EEUU (USGS). null si no hay.
     fetchQuake(abortSignal),
     // Tiempo severo en vivo (escenas condicionales): rayos GLM, vigilancias/MCD
@@ -204,6 +215,7 @@ async function computeMeta(
     tmaxToday: tmaxToday.length > 0,
     tvar: tmaxToday.length > 0 && tmaxTomorrow.length > 0,
     tmaxTomorrow: tmaxTomorrow.length > 0,
+    precipFcst: (precipFcst?.frames.length ?? 0) > 0,
   }, escaleta),
     tresDias.length,
     escaleta
