@@ -266,8 +266,9 @@ def main_latam() -> None:
             "plots": plots,
             "box": {k: boxes[k] for k in plots},
             "layout": {k: layout[k] for k in plots},
-            # Ciudades que se pueden AÑADIR desde el editor: las de data/latam/ciudades.json.
-            "masterLatam": True,
+            # Feeds de los valores en vivo del editor visual (placement.php).
+            "feeds": {"condiciones": "https://canalmeteo-public.sfo3.digitaloceanspaces.com/data/latam/ciudades.json",
+                      "tmax_tomorrow": "https://canalmeteo-public.sfo3.digitaloceanspaces.com/data/latam/ciudades.json"},
         })
         cat["products"][slug] = prod
         print(f"{slug}: " + ", ".join(f"{k}={len(v)}" for k, v in plots.items()))
