@@ -850,7 +850,15 @@ export async function fetchQuake(signal?: AbortSignal): Promise<Quake | null> {
     const r = await fetch(`${QUAKE_URL}?ts=${Date.now()}`, { signal });
     if (r.ok) {
       const d = await r.json();
-      const q = d?.quake ?? d;
+      // terremotos_usgs.py (nimbus-02) publica `quakes` (M≥5.5, 6 h, más fuerte
+      // primero): nos quedamos con el más fuerte DENTRO del encuadre de la región.
+      // Formato antiguo: {quake:{…}} o el objeto suelto.
+      const bb0 = CONUS_QUAKE_BBOX;
+      const enCaja = (x: any) =>
+        typeof x?.lon === "number" && typeof x?.lat === "number" &&
+        x.lon >= bb0.west && x.lon <= bb0.east && x.lat >= bb0.south && x.lat <= bb0.north;
+      const lista: any[] = Array.isArray(d?.quakes) ? d.quakes : [];
+      const q = lista.length ? lista.find(enCaja) ?? lista[0] : d?.quake ?? d;
       // Recencia también aquí: si nimbus publica un sismo y el pipeline muere,
       // el mismo fichero abriría todos los vídeos durante días. `time` va en
       // segundos (contrato del pipeline); sin `time` no podemos validar → fuera.
