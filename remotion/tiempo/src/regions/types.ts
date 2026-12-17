@@ -33,6 +33,7 @@ export type RegionConfig = {
   // cual en data/points/nbm.json, label = rótulo en antena (opcional).
   tresDiasCities?: { name: string; state: string; label?: string }[];
   majorCities: { name: string; lon: number; lat: number }[]; // rótulos de los mapas
+  chipScale?: number; // escala por defecto de las cajas de ciudad (la escaleta ui.chipScale manda)
   // Regiones de Latinoamérica (17/12/2026): otras fuentes y otro mapa base. Con
   // `latam`, el plan es satélite → lluvia estimada → condiciones → lluvia prevista
   // → máxima de mañana → «Próximos 3 días» (sin feeds de EE. UU.).

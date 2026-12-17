@@ -42,7 +42,6 @@ export const REGION: RegionConfig = {
   { key: "La Paz|Bolivia", name: "La Paz", lon: -68.1193, lat: -16.4897 },
   { key: "Fortaleza|Brasil", name: "Fortaleza", lon: -38.5267, lat: -3.7319 },
   { key: "Belém|Brasil", name: "Belém", lon: -48.4902, lat: -1.4558 },
-  { key: "Barranquilla|Colombia", name: "Barranquilla", lon: -74.7813, lat: 10.9685 },
 ],
   airports: [],
   serviceCities: [],
@@ -56,7 +55,6 @@ export const REGION: RegionConfig = {
   { id: "La Paz|Bolivia", name: "La Paz", lon: -68.1193, lat: -16.4897 },
   { id: "Fortaleza|Brasil", name: "Fortaleza", lon: -38.5267, lat: -3.7319 },
   { id: "Belém|Brasil", name: "Belém", lon: -48.4902, lat: -1.4558 },
-  { id: "Barranquilla|Colombia", name: "Barranquilla", lon: -74.7813, lat: 10.9685 },
 ],
   sampleTmax: {},
   // «Próximos 3 días»: ciudades al final del segmento (name+state de data/latam/ciudades.json).
@@ -65,6 +63,8 @@ export const REGION: RegionConfig = {
     { name: "Caracas", state: "Venezuela" },
     { name: "Lima", state: "Perú" },
   ],
+  // Cajas de ciudad un 15 % más pequeñas (17/12, Albert); ui.chipScale de la escaleta manda.
+  chipScale: 0.85,
   // Rótulos de ciudades de los mapas.
   majorCities: [
   { name: "Bogotá", lon: -74.0721, lat: 4.711 },
@@ -79,7 +79,6 @@ export const REGION: RegionConfig = {
   { name: "Fortaleza", lon: -38.5267, lat: -3.7319 },
   { name: "Belém", lon: -48.4902, lat: -1.4558 },
   { name: "Maracaibo", lon: -71.6125, lat: 10.6427 },
-  { name: "Barranquilla", lon: -74.7813, lat: 10.9685 },
   { name: "Cusco", lon: -71.9675, lat: -13.532 },
   { name: "Georgetown", lon: -58.1551, lat: 6.8013 },
 ],
@@ -89,7 +88,7 @@ export const REGION: RegionConfig = {
     serviceForce: {},
     serviceNudge: {},
     tempNudge: {},
-    tempForce: {},
-    condForce: {},
+    tempForce: { "Belém|Brasil": "left" },
+    condForce: { "Belém": "left" },
   },
 };

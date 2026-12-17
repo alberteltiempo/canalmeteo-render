@@ -1390,6 +1390,7 @@ export function applyRegionRuntime(id: string): void {
   REGION_STATES.clear(); for (const st of cfg.states) REGION_STATES.add(st);
   Object.assign(CONUS_QUAKE_BBOX, cfg.quakeBbox);
   setBasemapAssets(cfg.latam?.basemapDir ?? null, cfg.latam?.reliefBounds);
+  UI_SCALE.chips = cfg.chipScale ?? 1;
   fill(CONDITION_CITIES, cfg.conditionCities);
   fill(AIRPORT_CATALOG, cfg.airports);
   fill(SERVICE_CITIES, cfg.serviceCities);
@@ -1441,7 +1442,7 @@ export async function fetchLatamModel(signal?: AbortSignal): Promise<{
 
 // Máxima de mañana por ciudad (fecha LOCAL de cada ciudad) desde latam_ciudades.json.
 // Ids de tmaxCities = "Ciudad|País".
-export async function fetchLatamTmax(signal?: AbortSignal): Promise<TmaxCity[]> {
+export async function fetchLatamTmax(signal?: AbortSignal, esc?: EscaletaConfig | null): Promise<TmaxCity[]> {
   if (!REGION.latam) return [];
   try {
     const r = await fetch(`${CDN}/${REGION.latam.citiesUrl}?ts=${Date.now()}`, { signal });
@@ -1449,7 +1450,10 @@ export async function fetchLatamTmax(signal?: AbortSignal): Promise<TmaxCity[]> 
     const by = new Map<string, any>();
     for (const c of d?.cities ?? []) by.set(`${c.name}|${c.state}`, c);
     const out: TmaxCity[] = [];
-    for (const tc of TMAX_CITY_CATALOG) {
+    // Ciudades apagadas/añadidas desde la intranet (escaleta cities.tmax), como en EE. UU.
+    const cat = cityCatalog(TMAX_CITY_CATALOG, "tmax", esc, (c) => c.id,
+      (e) => ({ id: e.id, name: e.label, lon: e.lon, lat: e.lat }));
+    for (const tc of cat) {
       const c = by.get(tc.id);
       if (!c) continue;
       const manana = new Intl.DateTimeFormat("en-CA", { timeZone: c.tz || "UTC" }).format(new Date(Date.now() + 86400000));

@@ -32,11 +32,14 @@ PROJECT = {
     "tiempo-ne": "tiempo_NE", "tiempo-sp": "tiempo_SP", "tiempo-mw": "tiempo_MW",
     "tiempo-np": "tiempo_NP", "tiempo-nw": "tiempo_NW", "tiempo-sw": "tiempo_SW",
     "tropico": "huracanes",
+    # Latinoamérica (17/12/2026): solo en el motor único.
+    "tiempo-cam": "tiempo", "tiempo-san": "tiempo", "tiempo-sas": "tiempo",
 }
 # Regiones ya servidas por el motor único remotion/tiempo (fase 2): el proyecto es
 # "tiempo" y los stills llevan el prefijo "<región>-" (sp-Prev-condiciones).
 # Añadir aquí el slug al cortar cada región (ver README-RENDER.md).
-UNIFIED: set[str] = {"tiempo-sp", "tiempo-ne", "tiempo-fl", "tiempo-mw", "tiempo-np", "tiempo-nw", "tiempo-sw", "tiempo-se", "tiempo-conus"}
+UNIFIED: set[str] = {"tiempo-sp", "tiempo-ne", "tiempo-fl", "tiempo-mw", "tiempo-np", "tiempo-nw", "tiempo-sw", "tiempo-se", "tiempo-conus",
+                     "tiempo-cam", "tiempo-san", "tiempo-sas"}
 
 # Escena → Still (mismo mapa que lib.php de la intranet; mantener en sincronía).
 # Desde la fase 7 TODAS las previews salen con datos reales: los Mockup-* los

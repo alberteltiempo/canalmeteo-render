@@ -125,7 +125,6 @@ async function computeMeta(
   const tresDiasP = fetchTresDias(TD_REGIONS[regionId]?.tresDiasCities ?? [], abortSignal, LAT?.citiesUrl);
   // Latinoamérica: mapas ECMWF (temperatura, lluvia prevista, máxima de mañana).
   const latamP = LAT ? fetchLatamModel(abortSignal) : null;
-  const latamTmaxP = LAT ? fetchLatamTmax(abortSignal) : null;
   // Feeds solo de EE. UU.: en Latinoamérica no se piden (valor vacío de su fallback).
   const us = <T,>(p: () => Promise<T>, vacio: T): Promise<T> => (LAT ? Promise.resolve(vacio) : p());
   const sinRaster = (view: string, band: string): SatView => ({ view, band, bounds: null, frames: [] });
@@ -134,6 +133,7 @@ async function computeMeta(
   const escaleta = await fetchEscaleta(abortSignal);
   // Música: pista de la biblioteca si existe en el bundle; si no, la de código.
   const music = await resolveMusic(escaleta, abortSignal);
+  const latamTmaxP = LAT ? fetchLatamTmax(abortSignal, escaleta) : null;
   const [
     ir,
     radar,
@@ -591,6 +591,10 @@ const RegionRoot: React.FC<{ cfg: RegionConfig }> = ({ cfg }) => {
         calculateMetadata={async ({ props, abortSignal }: any) => {
           applyRegionRuntime(cfg.id);
           const escaleta = await fetchEscaleta(abortSignal);
+          if (cfg.latam) {
+            const [cities, m] = await Promise.all([fetchLatamTmax(abortSignal, escaleta), fetchLatamModel(abortSignal)]);
+            return { props: { ...props, cities, raster: m.tmaxTomorrowRaster, escaleta: escForStill(props, escaleta) } };
+          }
           const [t, raster] = await Promise.all([fetchTmaxCities(abortSignal, escaleta), fetchTmaxTomorrowRaster(abortSignal)]);
           return { props: { ...props, cities: t.tomorrow, pop: t.popTomorrow, raster, escaleta: escForStill(props, escaleta) } };
         }} />

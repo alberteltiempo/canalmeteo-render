@@ -40,8 +40,6 @@ export const REGION: RegionConfig = {
   { key: "Asunción|Paraguay", name: "Asunción", lon: -57.5759, lat: -25.2637 },
   { key: "Córdoba|Argentina", name: "Córdoba", lon: -64.1888, lat: -31.4201 },
   { key: "Río de Janeiro|Brasil", name: "Río de Janeiro", lon: -43.1729, lat: -22.9068 },
-  { key: "Porto Alegre|Brasil", name: "Porto Alegre", lon: -51.2177, lat: -30.0346 },
-  { key: "Santa Cruz|Bolivia", name: "Santa Cruz", lon: -63.1561, lat: -17.8146 },
   { key: "Antofagasta|Chile", name: "Antofagasta", lon: -70.3975, lat: -23.6509 },
   { key: "Puerto Montt|Chile", name: "Puerto Montt", lon: -72.9411, lat: -41.4689 },
   { key: "Punta Arenas|Chile", name: "Punta Arenas", lon: -70.9171, lat: -53.1638 },
@@ -55,8 +53,6 @@ export const REGION: RegionConfig = {
   { id: "Asunción|Paraguay", name: "Asunción", lon: -57.5759, lat: -25.2637 },
   { id: "Córdoba|Argentina", name: "Córdoba", lon: -64.1888, lat: -31.4201 },
   { id: "Río de Janeiro|Brasil", name: "Río de Janeiro", lon: -43.1729, lat: -22.9068 },
-  { id: "Porto Alegre|Brasil", name: "Porto Alegre", lon: -51.2177, lat: -30.0346 },
-  { id: "Santa Cruz|Bolivia", name: "Santa Cruz", lon: -63.1561, lat: -17.8146 },
   { id: "Antofagasta|Chile", name: "Antofagasta", lon: -70.3975, lat: -23.6509 },
   { id: "Puerto Montt|Chile", name: "Puerto Montt", lon: -72.9411, lat: -41.4689 },
   { id: "Punta Arenas|Chile", name: "Punta Arenas", lon: -70.9171, lat: -53.1638 },
@@ -68,6 +64,8 @@ export const REGION: RegionConfig = {
     { name: "Santiago", state: "Chile" },
     { name: "São Paulo", state: "Brasil" },
   ],
+  // Cajas de ciudad un 15 % más pequeñas (17/12, Albert); ui.chipScale de la escaleta manda.
+  chipScale: 0.85,
   // Rótulos de ciudades de los mapas.
   majorCities: [
   { name: "Buenos Aires", lon: -58.3816, lat: -34.6037 },
@@ -78,8 +76,6 @@ export const REGION: RegionConfig = {
   { name: "Córdoba", lon: -64.1888, lat: -31.4201 },
   { name: "Río de Janeiro", lon: -43.1729, lat: -22.9068 },
   { name: "Mendoza", lon: -68.8458, lat: -32.8895 },
-  { name: "Porto Alegre", lon: -51.2177, lat: -30.0346 },
-  { name: "Santa Cruz", lon: -63.1561, lat: -17.8146 },
   { name: "Antofagasta", lon: -70.3975, lat: -23.6509 },
   { name: "Puerto Montt", lon: -72.9411, lat: -41.4689 },
   { name: "Bariloche", lon: -71.3103, lat: -41.1335 },
@@ -92,7 +88,7 @@ export const REGION: RegionConfig = {
     serviceForce: {},
     serviceNudge: {},
     tempNudge: {},
-    tempForce: {},
+    tempForce: { "Antofagasta|Chile": "left", "São Paulo|Brasil": "left", "Río de Janeiro|Brasil": "right" },
     condForce: {},
   },
 };

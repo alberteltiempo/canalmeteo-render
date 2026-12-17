@@ -139,7 +139,51 @@ def layout_for(proj: str, cdn: str, svc: str, fc: str, cond_scene: str) -> dict:
     }
 
 
-def catalogs_for(proj: str) -> tuple[dict, dict, dict]:
+# Regiones de Latinoamérica (17/12/2026): solo existen en el motor único
+# remotion/tiempo; sus ciudades y ajustes viven en src/regions/<id>.ts.
+LATAM = {"tiempo-cam": "cam", "tiempo-san": "san", "tiempo-sas": "sas"}
+LATAM_NOMBRE = {"tiempo-cam": "Tiempo Caribe · México · Centroamérica",
+                "tiempo-san": "Tiempo Suramérica Norte", "tiempo-sas": "Tiempo Suramérica Sur"}
+LATAM_SCENES = ["quake_intro", "quake", "open", "geocolor", "radar", "condiciones",
+                "precip_fcst", "tmax_tomorrow", "tres_dias", "outro"]
+LATAM_LABELS = {"radar": "Lluvia estimada por satélite", "precip_fcst": "Lluvia prevista 24 h (ECMWF)",
+                "condiciones": "Condiciones ahora"}
+TRES_DIAS = {"label": "Próximos 3 días (segundos por ciudad)", "default": 6, "conditional": True}
+
+
+def region_block(src: str, name: str) -> str:
+    m = re.search(rf"\n  {name}: \[\n(.*?)\n\],", src, re.S)
+    assert m, name
+    return m.group(1)
+
+
+def region_obj(src: str, name: str, rx: re.Pattern, as_nudge: bool) -> dict:
+    m = re.search(rf"\b{name}: \{{([^}}]*)\}}", src)
+    out = {}
+    for g in rx.findall(m.group(1) if m else ""):
+        key = g[0] or g[1]
+        out[key] = [float(g[2]), float(g[3])] if as_nudge else g[2]
+    return out
+
+
+def catalogs_for_region(rid: str) -> tuple[dict, dict, dict, dict]:
+    """Como catalogs_for, para una región del motor único (cajas y colocador del
+    motor; ciudades, lados forzados y encuadre del fichero de la región)."""
+    src = (ROOT / "tiempo/src/regions" / f"{rid}.ts").read_text()
+    sets, boxes, layout = catalogs_for("tiempo", src)
+    cf = region_obj(src, "condForce", FORCE_RE, False)
+    tf = region_obj(src, "tempForce", FORCE_RE, False)
+    tn = region_obj(src, "tempNudge", NUDGE_RE, True)
+    layout["condiciones"]["force"] = cf
+    for k in ("tmax_today", "tmax_tomorrow", "tvar"):
+        layout[k] = {**layout[k], "force": tf, "nudge": tn}
+    v = re.search(r"view: \[\s*\[(-?[\d.]+), (-?[\d.]+)\],\s*\[(-?[\d.]+), (-?[\d.]+)\],", src)
+    sc = re.search(r"\n  chipScale: ([\d.]+),", src)
+    meta = {"view": [float(x) for x in v.groups()], "chipScale": float(sc.group(1)) if sc else 1.0}
+    return sets, boxes, layout, meta
+
+
+def catalogs_for(proj: str, region_src: str | None = None) -> tuple[dict, dict, dict]:
     """Devuelve ({juego: [ciudades]}, {escena: box_params}, {escena: layout})."""
     cdn = (ROOT / proj / "src/lib/cdn.ts").read_text()
     svc = (ROOT / proj / "src/scenes/ServicesMockups.tsx").read_text()
@@ -161,11 +205,18 @@ def catalogs_for(proj: str) -> tuple[dict, dict, dict]:
     c_mult, c_add, c_base, c_min, c_h = (int(x) for x in m.groups())
     cond_p = {"base": c_base, "mn": c_min, "mult": c_mult, "add": c_add, "h": c_h}
 
-    conds = entries(const_block(cdn, "CONDITION_CITIES"), ["key", "name", "lon", "lat"])
-    airs = entries(const_block(cdn, "AIRPORT_CATALOG"), ["iata", "city", "lon", "lat"])
-    svcs = entries(const_block(cdn, "SERVICE_CITIES"), ["id", "name", "lon", "lat"])
-    tmaxs = entries(const_block(cdn, "TMAX_CITY_CATALOG"), ["id", "name", "lon", "lat"])
-    assert conds and airs and svcs and tmaxs, proj
+    if region_src is not None:
+        conds = entries(region_block(region_src, "conditionCities"), ["key", "name", "lon", "lat"])
+        airs = entries(region_block(region_src, "airports"), ["iata", "city", "lon", "lat"]) if "airports: [\n" in region_src else []
+        svcs = []
+        tmaxs = entries(region_block(region_src, "tmaxCities"), ["id", "name", "lon", "lat"])
+        assert conds and tmaxs, proj
+    else:
+        conds = entries(const_block(cdn, "CONDITION_CITIES"), ["key", "name", "lon", "lat"])
+        airs = entries(const_block(cdn, "AIRPORT_CATALOG"), ["iata", "city", "lon", "lat"])
+        svcs = entries(const_block(cdn, "SERVICE_CITIES"), ["id", "name", "lon", "lat"])
+        tmaxs = entries(const_block(cdn, "TMAX_CITY_CATALOG"), ["id", "name", "lon", "lat"])
+        assert conds and airs and svcs and tmaxs, proj
 
     sets = {
         "condiciones": [{"id": c["name"], "label": c["name"], "name": c["name"], "key": c["key"],
@@ -183,6 +234,54 @@ def catalogs_for(proj: str) -> tuple[dict, dict, dict]:
         "tmax_today": tmax_p, "tmax_tomorrow": tmax_p, "tvar": tmax_p,
     }
     return sets, boxes, layout
+
+
+def main_latam() -> None:
+    """Solo añade/actualiza los productos de Latinoamérica (no toca los demás ni
+    el `master` de EE. UU.: allí no hay datos de esas ciudades)."""
+    r = subprocess.run(AWS + ["s3", "cp", f"{BUCKET}/data/escaleta/catalog.json", "-"],
+                       capture_output=True, text=True, check=True)
+    cat = json.loads(r.stdout)
+    base = cat["products"]["tiempo-fl"]
+    for slug, rid in LATAM.items():
+        sets, boxes, layout, meta = catalogs_for_region(rid)
+        plots = {}
+        for scene in ("condiciones", "tmax_tomorrow"):
+            box = box_fn(boxes[scene])
+            plots[scene] = [{**c, **box(c["name"])} for c in sets[CITY_SET[scene]]]
+        w, s_, e, n = meta["view"]
+        prod = cat["products"].get(slug) or {}
+        prod.update({
+            "nombre": LATAM_NOMBRE[slug],
+            "scenes": {k: ({**base["scenes"][k], **({"label": LATAM_LABELS[k]} if k in LATAM_LABELS else {})}
+                           if k in base["scenes"] else dict(TRES_DIAS)) for k in LATAM_SCENES},
+            "camera": {**base.get("camera", {}), "west": w, "south": s_, "east": e, "north": n},
+            "cameraMode": base.get("cameraMode", "fixed"),
+            "ui": {"topicBarScale": 1, "chipScale": meta["chipScale"]},
+            "plots": plots,
+            "box": {k: boxes[k] for k in plots},
+            "layout": {k: layout[k] for k in plots},
+            # Ciudades que se pueden AÑADIR desde el editor: las de data/latam/ciudades.json.
+            "masterLatam": True,
+        })
+        cat["products"][slug] = prod
+        print(f"{slug}: " + ", ".join(f"{k}={len(v)}" for k, v in plots.items()))
+    # «Próximos 3 días» también en los 9 de EE. UU. (antes del cierre).
+    for slug in SLUG2PROJ:
+        sc = cat["products"][slug]["scenes"]
+        if "tres_dias" not in sc:
+            cat["products"][slug]["scenes"] = {**{k: v for k, v in sc.items() if k != "outro"},
+                                               "tres_dias": dict(TRES_DIAS), "outro": sc["outro"]}
+    publicar(cat)
+
+
+def publicar(cat: dict) -> None:
+    out = Path("/tmp/escaleta_catalog.json")
+    out.write_text(json.dumps(cat, ensure_ascii=False, indent=2) + "\n")
+    subprocess.run(AWS + ["s3", "cp", str(out), f"{BUCKET}/data/escaleta/catalog.json",
+                          "--content-type", "application/json", "--acl", "public-read",
+                          "--cache-control", "no-cache", "--quiet"], check=True)
+    print("catalog.json publicado")
 
 
 def main() -> None:
@@ -216,4 +315,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main_latam() if "--latam" in sys.argv else main()
